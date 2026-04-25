@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Geraldine Love Game</title>
+
+<style>
+body{
+margin:0;
+overflow:hidden;
+font-family:Arial;
+background:linear-gradient(#ffd6e7,#fff);
+text-align:center;
+}
+
+.screen{
+position:fixed;
+inset:0;
+display:flex;
+justify-content:center;
+align-items:center;
+flex-direction:column;
+}
+
+#startScreen{
+background:linear-gradient(#ffc0cb,#fff);
+z-index:5;
+}
+
+#instructionsScreen{
+display:none;
+background:rgba(255,240,245,.98);
+z-index:6;
+}
+
+#transitionScreen{
+display:none;
+background:rgba(255,182,193,.95);
+z-index:9;
+font-size:40px;
+font-weight:bold;
+color:#c2185b;
+animation:pop .6s infinite alternate;
+}
+
+@keyframes pop{
+from{transform:scale(1);}
+to{transform:scale(1.08);}
+}
+
+#winScreen{
+display:none;
+background:rgba(255,192,203,.95);
+z-index:10;
+}
+
+#stats{
+position:absolute;
+top:20px;
+width:100%;
+font-size:24px;
+font-weight:bold;
+color:#c2185b;
+}
+
+#basket{
+position:absolute;
+bottom:40px;
+left:45%;
+font-size:60px;
+}
+
+.item{
+position:absolute;
+font-size:35px;
+}
+
+button{
+padding:15px 30px;
+font-size:20px;
+border:none;
+border-radius:20px;
+background:#ff4d88;
+color:white;
+margin:10px;
+cursor:pointer;
+}
+
+.box{
+background:white;
+padding:30px;
+border-radius:25px;
+max-width:500px;
+box-shadow:0 0 20px rgba(0,0,0,.15);
+}
+
+
+/* ========= SOBRE CORREGIDO ========= */
+
+#envelope{
+position:relative;
+width:220px;
+height:140px;
+margin-bottom:30px;
+overflow:visible;
+}
+
+/* BASE DEL SOBRE */
+#envelope::before{
+content:"";
+position:absolute;
+inset:0;
+background:#ff8fb1;
+border-radius:8px;
+z-index:1;
+animation:hideBase 1s 4.2s forwards;
+}
+
+@keyframes hideBase{
+to{
+opacity:0;
+transform:scale(.8);
+}
+}
+
+/* TAPA */
+.flap{
+position:absolute;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:#ff6f99;
+
+clip-path:polygon(
+0 0,
+100% 0,
+50% 60%
+);
+
+transform-origin:top;
+
+animation:
+openFlap 2s forwards,
+hideFlap 1s 4.2s forwards;
+
+z-index:3;
+}
+
+@keyframes openFlap{
+to{
+transform:rotateX(180deg);
+}
+}
+
+@keyframes hideFlap{
+to{
+opacity:0;
+}
+}
+
+
+/* HOJA */
+.letter{
+position:absolute;
+
+left:50%;
+top:20px;
+
+width:280px;
+min-height:320px;
+
+background:white;
+
+border-radius:14px;
+
+padding:28px;
+
+box-shadow:0 8px 30px rgba(0,0,0,.25);
+
+transform:translate(-50%,80px);
+
+opacity:0;
+
+animation:
+pullLetter 2s 1.5s forwards,
+centerLetter 1s 4.2s forwards;
+
+z-index:4;
+}
+
+@keyframes pullLetter{
+to{
+transform:translate(-50%,-130px);
+opacity:1;
+}
+}
+
+@keyframes centerLetter{
+to{
+transform:translate(-50%,-40px) scale(1.05);
+}
+}
+
+
+/* TEXTO */
+#letterText{
+opacity:0;
+animation:showText 1s 3.5s forwards;
+line-height:1.6;
+font-size:20px;
+color:#c2185b;
+}
+
+@keyframes showText{
+to{
+opacity:1;
+}
+}
+
+
+#playAgain{
+display:none;
+opacity:0;
+animation:showBtn 1s 5.2s forwards;
+}
+
+@keyframes showBtn{
+to{
+display:inline-block;
+opacity:1;
+}
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="startScreen" class="screen">
+<h1>Geraldine's Love Game 💖</h1>
+
+<button onclick="startGame()">Empezar</button>
+<button onclick="showInstructions()">Instrucciones</button>
+
+</div>
+
+
+<div id="instructionsScreen" class="screen">
+<div class="box">
+
+<h2>Cómo jugar 🎮</h2>
+
+<p><b>Nivel 1</b><br>
+Atrapa 20 corazones ❤️
+</p>
+
+<p><b>Nivel 2</b><br>
+Atrapa 25 corazones ❤️<br>
+Evita corazones rotos 💔<br>
+No agarres corazones falsos 🖤
+</p>
+
+<p><b>Nivel 3</b><br>
+Atrapa 3 corazones dorados 💛
+</p>
+
+<button onclick="backMenu()">Volver</button>
+
+</div>
+</div>
+
+
+<div id="transitionScreen" class="screen">
+<div id="transitionText"></div>
+</div>
+
+
+<div id="stats">
+Nivel:
+<span id="level">1</span>
+
+| Puntos:
+<span id="points">0/20</span>
+
+| Vidas:
+<span id="lives">2</span>
+</div>
+
+
+<div id="basket">🧺</div>
+
+
+<!-- FINAL -->
+<div id="winScreen" class="screen">
+
+<div id="envelope">
+
+<div class="flap"></div>
+
+<div class="letter">
+
+<div id="letterText">
+
+Geraldine...<br><br>
+
+Si llegaste hasta aquí,<br>
+desbloqueaste mi corazón.<br><br>
+
+Cada nivel fue una excusa<br>
+para recordarte que te elegiría<br>
+una y otra vez.<br><br>
+
+— Alan ❤️
+
+</div>
+
+</div>
+
+</div>
+
+<button id="playAgain"
+onclick="location.reload()">
+Jugar otra vez
+</button>
+
+</div>
+
+
+
+<script>
+
+let basket=document.getElementById("basket");
+
+let level=1;
+let levelNum=1;
+
+let points=0;
+let lives=2;
+
+let goldenCaught=0;
+
+let gamePaused=false;
+
+let levelText=document.getElementById("level");
+let pointsText=document.getElementById("points");
+let livesText=document.getElementById("lives");
+
+
+function showInstructions(){
+startScreen.style.display="none";
+instructionsScreen.style.display="flex";
+}
+
+function backMenu(){
+instructionsScreen.style.display="none";
+startScreen.style.display="flex";
+}
+
+document.addEventListener("mousemove",e=>{
+basket.style.left=e.clientX-30+"px";
+});
+
+document.addEventListener("touchmove",e=>{
+basket.style.left=e.touches[0].clientX-30+"px";
+});
+
+function updateUI(){
+
+levelText.textContent=levelNum;
+
+if(level==1){
+pointsText.textContent=points+"/20";
+}
+
+if(level==2){
+pointsText.textContent=points+"/25";
+}
+
+if(level==3){
+pointsText.textContent=goldenCaught+"/3";
+}
+
+livesText.textContent=lives;
+
+}
+
+
+function showTransition(msg,nextLevel){
+
+gamePaused=true;
+
+transitionText.innerHTML=msg;
+
+transitionScreen.style.display="flex";
+
+setTimeout(()=>{
+
+transitionScreen.style.display="none";
+
+level=nextLevel;
+
+levelNum=nextLevel;
+
+points=0;
+
+updateUI();
+
+gamePaused=false;
+
+},2500);
+
+}
+
+
+
+function createItem(){
+
+if(gamePaused) return;
+
+let item=document.createElement("div");
+
+item.classList.add("item");
+
+let type="heart";
+
+
+if(level==2){
+
+let r=Math.random();
+
+if(r<0.55){
+type="broken";
+}
+else if(r<0.70){
+type="fake";
+}
+else{
+type="heart";
+}
+
+}
+
+
+if(level==3){
+type="gold";
+}
+
+
+if(type=="heart") item.innerHTML="❤️";
+if(type=="broken") item.innerHTML="💔";
+if(type=="fake") item.innerHTML="🖤";
+if(type=="gold") item.innerHTML="💛";
+
+
+let x=Math.random()*(window.innerWidth-50);
+let y=-50;
+
+item.style.left=x+"px";
+item.style.top=y+"px";
+
+document.body.appendChild(item);
+
+
+let fall=setInterval(()=>{
+
+if(gamePaused){
+item.remove();
+clearInterval(fall);
+return;
+}
+
+
+let speed=5;
+
+if(level==2) speed=8;
+if(level==3) speed=11;
+
+y+=speed;
+
+item.style.top=y+"px";
+
+
+let i=item.getBoundingClientRect();
+let b=basket.getBoundingClientRect();
+
+
+if(
+i.bottom>=b.top &&
+i.left<b.right &&
+i.right>b.left
+){
+
+if(type=="heart"){
+
+points++;
+
+if(points>=20 && level==1){
+
+item.remove();
+clearInterval(fall);
+
+showTransition(
+"Nivel 1 completado ❤️",
+2
+);
+
+return;
+
+}
+
+if(points>=25 && level==2){
+
+item.remove();
+clearInterval(fall);
+
+showTransition(
+"Nivel 2 completado 💔",
+3
+);
+
+return;
+
+}
+
+}
+
+
+if(type=="broken"){
+
+lives--;
+
+if(lives<=0){
+
+alert("Game Over 😢");
+location.reload();
+
+}
+
+}
+
+
+if(type=="fake"){
+
+points--;
+
+if(points<0){
+points=0;
+}
+
+}
+
+
+if(type=="gold"){
+
+goldenCaught++;
+
+if(goldenCaught>=3){
+
+winScreen.style.display="flex";
+
+}
+
+}
+
+
+updateUI();
+
+item.remove();
+
+clearInterval(fall);
+
+}
+
+
+if(y>window.innerHeight){
+
+item.remove();
+
+clearInterval(fall);
+
+}
+
+},30);
+
+}
+
+
+
+function gameLoop(){
+
+setInterval(()=>{
+
+if(
+!gamePaused &&
+winScreen.style.display!="flex"
+){
+createItem();
+}
+
+},900);
+
+}
+
+
+
+function startGame(){
+
+startScreen.style.display="none";
+
+gameLoop();
+
+}
+
+</script>
+
+</body>
+</html>
